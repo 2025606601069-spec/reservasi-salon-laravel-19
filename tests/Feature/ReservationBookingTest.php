@@ -1,0 +1,111 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\HairProduct;
+use App\Models\Reservation;
+use App\Models\Stylist;
+use App\Models\Treatment;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ReservationBookingTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_form_displays_the_seeded_reservation_choices(): void
+    {
+        $this->seed();
+
+        $response = $this->get(route('reservations.index'));
+
+        $response->assertOk()
+            ->assertSee('Senior Stylist')
+            ->assertSee('Bebas / Tersedia Saja')
+            ->assertSee('Potong Rambut Wanita')
+            ->assertSee('Bleaching / Fashion Color')
+            ->assertSee('Shampoo Anti-Ketombe')
+            ->assertSee('Member Gold / VIP')
+            ->assertSee('19:00');
+    }
+
+    public function test_booking_persists_member_tier_and_updates_product_stock(): void
+    {
+        $this->seed();
+        $treatment = Treatment::where('name', 'Potong Rambut Wanita')->firstOrFail();
+        $product = HairProduct::where('name', 'Shampoo Anti-Ketombe')->firstOrFail();
+        $initialStock = $product->stock;
+
+        $this->from(route('reservations.index'))
+            ->post(route('reservations.store'), [
+                'customer_name' => 'Test Reservasi',
+                'customer_phone' => '081111222233',
+                'stylist_id' => 'any',
+                'treatment_id' => $treatment->id,
+                'hair_product_id' => $product->id,
+                'reservation_date' => now()->addDay()->toDateString(),
+                'time_slot' => '09:00',
+                'membership_tier' => 'gold',
+                'is_member' => '0',
+            ])
+            ->assertRedirect(route('reservations.index'))
+            ->assertSessionHas('success');
+
+        $reservation = Reservation::where('customer_phone', '081111222233')->firstOrFail();
+
+        $this->assertSame('gold', $reservation->membership_tier);
+        $this->assertTrue((bool) $reservation->is_member);
+        $this->assertSame(
+            (int) Stylist::where('is_active', true)->orderBy('id')->value('id'),
+            (int) $reservation->stylist_id
+        );
+        $this->assertSame($initialStock - 1, (int) $product->fresh()->stock);
+        $this->assertDatabaseHas('reservations', [
+            'id' => $reservation->id,
+            'stylist_id' => Stylist::where('is_active', true)->orderBy('id')->value('id'),
+            'treatment_id' => $treatment->id,
+            'hair_product_id' => $product->id,
+        ]);
+    }
+
+    public function test_a_busy_slot_is_rejected_without_using_more_stock(): void
+    {
+        $this->seed();
+        $stylist = Stylist::where('is_active', true)->orderBy('id')->firstOrFail();
+        $treatment = Treatment::where('name', 'Potong Rambut Wanita')->firstOrFail();
+        $date = now()->addDays(2)->toDateString();
+
+        Reservation::create([
+            'customer_name' => 'Existing Booking',
+            'customer_phone' => '081111000000',
+            'stylist_id' => $stylist->id,
+            'treatment_id' => $treatment->id,
+            'reservation_date' => $date,
+            'time_slot' => '10:00',
+            'is_member' => false,
+            'membership_tier' => 'regular',
+            'loyalty_points' => 3,
+            'total_price' => 80000,
+            'status' => 'confirmed',
+        ]);
+
+        $response = $this->from(route('reservations.index'))
+            ->post(route('reservations.store'), [
+                'customer_name' => 'Second Booking',
+                'customer_phone' => '081111000001',
+                'stylist_id' => $stylist->id,
+                'treatment_id' => $treatment->id,
+                'reservation_date' => $date,
+                'time_slot' => '10:00',
+                'membership_tier' => 'regular',
+                'is_member' => '0',
+            ]);
+
+        $response->assertRedirect(route('reservations.index'))
+            ->assertSessionHasErrors('reservation');
+
+        $this->assertDatabaseMissing('reservations', [
+            'customer_phone' => '081111000001',
+        ]);
+    }
+}

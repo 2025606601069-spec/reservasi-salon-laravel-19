@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\HairProduct;
+use App\Models\Reservation;
+use App\Models\Stylist;
+use App\Models\Treatment;
+use App\Contracts\StylistScheduleInterface;
+use App\Exceptions\BookingException;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class ReservationController extends Controller
+{
+    public const DEFAULT_SLOTS = \App\Services\ReservationSchedule::SLOTS;
+
+    public function __construct(private \App\Services\ReservationBookingService $bookingService)
+    {
+    }
+
+    public function isSlotAvailable(int $stylistId, string $date, string $timeSlot): bool
+    {
+        return $this->bookingService->isSlotAvailable($stylistId, $date, $timeSlot);
+    }
+
+    public function index()
+    {
+        $stylists = Stylist::where('is_active', true)->orderBy('id')->get();
+        $treatments = Treatment::orderBy('id')->get();
+        $products = HairProduct::where('stock', '>', 0)->orderBy('id')->get();
+        $reservations = Reservation::with(['stylist', 'treatment', 'hairProduct'])->latest()->get();
+        $timeSlots = \App\Services\ReservationSchedule::slots();
+
+        return view('reservations.index', compact('stylists', 'treatments', 'products', 'reservations', 'timeSlots'));
+    }
+
+    public function store(Request $request)
+    {
+        $activeStylistIds = Stylist::where('is_active', true)
+            ->pluck('id')
+            ->map(function ($id) {
+                return (string) $id;
+            })
+            ->all();
+
+        $validated = $request->validate([
+            'customer_name' => 'required|string|max:120',
+            'customer_phone' => 'required|string|max:25',
+            'stylist_id' => ['required', Rule::in(array_merge($activeStylistIds, ['any']))],
+            'treatment_id' => 'required|exists:treatments,id',
+            'hair_product_id' => 'nullable|exists:hair_products,id',
+            'reservation_date' => 'required|date|after_or_equal:today',
+            'time_slot' => ['required', Rule::in(\App\Services\ReservationSchedule::slots())],
+            'is_member' => 'nullable|boolean',
+            'membership_tier' => 'nullable|in:regular,silver,gold',
+        ]);
+
+        $membershipTier = $validated['membership_tier'] ?? ($request->boolean('is_member') ? 'silver' : 'regular');
+        $bookingData = new \App\Services\ReservationBookingData($validated, $membershipTier);
+
+        try {
+            $receipt = $this->bookingService->book($bookingData);
+        } catch (BookingException $exception) {
+            return back()->withInput()->withErrors(['reservation' => $exception->getMessage()]);
+        }
+
+        return redirect()->route('reservations.index')->with('success', $receipt->successMessage());
+    }
+
+    public function updateStatus(Request $request, Reservation $reservation)
+    {
+        $request->validate(['status' => 'required|in:pending,confirmed,completed,cancelled']);
+        $reservation->update(['status' => $request->status]);
+        return back()->with('success', 'Status reservasi diperbarui.');
+    }
+}
