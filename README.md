@@ -1,162 +1,143 @@
-# Sistem Reservasi Salon
+# Sistem Reservasi Barbershop & Salon Kecantikan
 
-Aplikasi web berbasis Laravel untuk mencatat reservasi layanan salon. Pengunjung dapat memilih stylist atau meminta stylist yang tersedia, memilih treatment dan produk rambut opsional, menentukan jadwal, serta memilih tingkat keanggotaan. Aplikasi menghitung biaya dan poin loyalitas, menyimpan reservasi, dan menampilkan daftar reservasi.
+Aplikasi web berbasis Laravel untuk mengelola reservasi layanan salon. Pelanggan dapat memilih stylist/kapster, layanan treatment, produk rambut opsional, jadwal, dan tingkat membership. Sistem memeriksa ketersediaan, menghitung biaya dan poin loyalitas, menyimpan reservasi, serta menampilkan daftar reservasi.
 
-Repository GitHub: [2025606601069-spec/reservasi-salon-laravel-19](https://github.com/2025606601069-spec/reservasi-salon-laravel-19).
+Repository: [2025606601069-spec/reservasi-salon-laravel-19](https://github.com/2025606601069-spec/reservasi-salon-laravel-19)
 
-## Fitur
+## 1. Nama & Deskripsi Aplikasi
 
-- Menampilkan pilihan stylist aktif, treatment, produk dengan stok tersedia, dan slot waktu.
-- Membuat reservasi untuk stylist tertentu atau pilihan **Bebas / Tersedia Saja**.
-- Menolak pemesanan slot yang sudah terisi untuk stylist dan tanggal yang sama; reservasi berstatus `cancelled` tidak memblokir slot.
-- Menghitung harga treatment, diskon 10% untuk member Silver/Gold, biaya pewarna tambahan, harga produk opsional, dan poin loyalitas.
-- Mengurangi stok produk setelah reservasi berhasil disimpan.
-- Menyimpan tingkat keanggotaan (`regular`, `silver`, `gold`) dan status reservasi.
-- Menyediakan route untuk memperbarui status reservasi. Saat ini, form pada halaman belum menyediakan kontrol perubahan status.
+**Nama aplikasi:** Sistem Reservasi Barbershop & Salon Kecantikan.
 
-## Teknologi
+Aplikasi ini memudahkan pencatatan reservasi salon secara daring, termasuk pengelolaan pilihan stylist/kapster, treatment, produk, jadwal, membership, harga, stok produk, dan poin loyalitas.
 
-- PHP `^8.0.2` dan Laravel `^9.19` (lihat `composer.json`).
-- MySQL/MariaDB sebagai konfigurasi database lokal bawaan; SQLite in-memory digunakan pada pengujian.
-- Blade dan Bootstrap 5.3.3 untuk halaman reservasi.
+## 2. Identitas Mahasiswa
 
-## Struktur folder
-
-```text
-app/
-  Contracts/       Kontrak jadwal stylist
-  Exceptions/      Exception domain booking
-  Http/Controllers/Controller HTTP reservasi
-  Models/          Model Eloquent dan relasi
-  Services/        Aturan domain, harga, jadwal, dan proses booking
-database/
-  migrations/      Skema tabel
-  seeders/         Data awal salon
-resources/views/   Halaman Blade
-routes/            Route web dan API
-tests/
-  Feature/         Tes alur reservasi
-  Unit/            Tes konsep PBO dan aturan domain
-```
-
-## Route dan alur aplikasi
-
-| Method | URL | Nama route | Perilaku |
-| --- | --- | --- | --- |
-| `GET` | `/` | `reservations.index` | Menampilkan form dan daftar reservasi. |
-| `POST` | `/reservations` | `reservations.store` | Memvalidasi dan memproses booking. |
-| `PATCH` | `/reservations/{reservation}/status` | `reservations.status` | Memperbarui status ke `pending`, `confirmed`, `completed`, atau `cancelled`. |
-
-`routes/api.php` juga menyediakan route bawaan `GET /api/user` dengan middleware Sanctum. Route ini terpisah dari alur reservasi pada halaman web.
-
-### Batasan implementasi yang perlu diketahui
-
-- Halaman Blade menyediakan form booking dan tabel reservasi, tetapi belum menyediakan form untuk mengubah status. Perubahan status hanya tersedia melalui route `PATCH` di atas.
-- Route pembaruan status belum memakai middleware autentikasi/otorisasi khusus. Jangan menganggapnya sebagai fitur admin yang terlindungi.
-- Ketersediaan dicek untuk kombinasi stylist, tanggal, dan slot yang sama. Durasi treatment belum dipakai untuk memblokir slot berikutnya yang mungkin bertumpang tindih.
-- `availableSlots()` tersedia pada service, tetapi halaman saat ini tetap menampilkan seluruh slot dan tidak meminta daftar slot tersedia secara dinamis.
-
-Alur booking utama:
-
-```text
-routes/web.php
-  -> ReservationController (validasi request dan response)
-     -> ReservationBookingData (data booking tervalidasi)
-     -> ReservationBookingService (pilih stylist, cek slot, transaksi)
-        -> TreatmentPricingFactory
-           -> HaircutService / HaircoloringService
-        -> Eloquent: Reservation, Stylist, Treatment, HairProduct
-     -> BookingReceipt (ringkasan dan pesan sukses)
-  -> resources/views/reservations/index.blade.php
-```
-
-## Penerapan konsep PBO
-
-| Konsep | Implementasi di proyek |
+| Identitas | Keterangan |
 | --- | --- |
-| Class dan object | Model `Reservation`, `Stylist`, `Treatment`, `HairProduct`, dan `User`; class domain/service di `app/Services`. |
-| Encapsulation | `SalonTreatment` menyimpan atribut `protected` dan menyediakan getter/setter dengan validasi. `ReservationBookingData` menyimpan data sebagai properti `private` dan mengekspos accessor. |
-| Abstraction | `SalonTreatment` adalah abstract class yang menetapkan kontrak `category()`. |
-| Inheritance | `HaircutService` dan `HaircoloringService` mewarisi `SalonTreatment`. |
-| Polymorphism | Kedua subclass mengimplementasikan kategori treatment; `HaircoloringService` mengoverride `calculateTotalPrice()` untuk menambahkan biaya pewarna. `TreatmentPricingFactory` memilih implementasi berdasarkan `service_type`. |
-| Interface | `StylistScheduleInterface` menetapkan operasi cek slot dan daftar slot yang tersedia; `ReservationBookingService` mengimplementasikannya. |
-| Trait | `EarnsLoyaltyPoints` membagikan metode kalkulasi poin kepada `SalonTreatment`. Kalkulasi poin treatment menggunakan harga dasar. |
-| Static dan final | `ReservationSchedule` adalah class `final` dengan daftar slot dan pemeriksaan slot melalui metode static. |
-| Constructor dan destructor | Constructor `ReservationBookingData` membentuk object dari data tervalidasi. Destructor mengosongkan properti nama dan telepon; ini bukan penghapusan memori yang aman atau terjamin secara kriptografis. |
-| Relasi object | `Reservation` belongs-to `Stylist`, `Treatment`, serta `HairProduct` (opsional). Masing-masing model katalog memiliki relasi has-many ke `Reservation`. |
-| Pemisahan tanggung jawab | Route mengarahkan request, controller mengurus HTTP, service menangani aturan booking, model memetakan data, dan Blade merender halaman. |
+| Nama | Iin Indriyani |
+| NIM | 2025606601069 |
+| Kelas | B |
 
-## Model data dan seeder
+## 3. Teknologi yang Digunakan
 
-- `Reservation` menyimpan pelanggan, stylist, treatment, produk opsional, tanggal, slot, tier member, poin, total harga, dan status.
-- `Stylist` menyimpan nama, peran, spesialisasi, serta status aktif.
-- `Treatment` menyimpan jenis layanan, durasi, harga dasar, dan biaya tambahan.
-- `HairProduct` menyimpan nama, merek opsional, harga, dan stok.
-- `SalonSeeder` mengisi contoh stylist, treatment, dan produk. `DatabaseSeeder` memanggil seeder tersebut. Seeder memakai `firstOrCreate`, sehingga dapat dijalankan kembali tanpa membuat duplikat berdasarkan kunci pencarian yang dipakai.
+| Teknologi | Versi/Keterangan |
+| --- | --- |
+| PHP | 8.0.30 |
+| Laravel | 9.52.24 |
+| Database | MariaDB 10.4.32 (disertakan pada instalasi XAMPP lokal); konfigurasi aplikasi menggunakan driver MySQL |
+| UI | Blade dan Bootstrap 5.3.3 |
+| Pengujian | PHPUnit; pengujian memakai SQLite in-memory |
 
-## Panduan Instalasi & Konfigurasi Database dari Awal
+## 4. Daftar Fitur Aplikasi
 
-Persiapkan PHP 8.0.2 atau lebih baru, Composer, dan ekstensi PDO untuk database yang dipilih. Untuk konfigurasi bawaan, siapkan MySQL/MariaDB dan buat database kosong terlebih dahulu.
+- Menampilkan stylist/kapster aktif, treatment, produk dengan stok, dan slot waktu.
+- Membuat reservasi untuk stylist tertentu atau memilih **Bebas / Tersedia Saja**.
+- Menolak slot yang sudah terisi untuk stylist dan tanggal yang sama; reservasi berstatus `cancelled` tidak memblokir slot.
+- Menghitung biaya treatment, diskon member Silver/Gold, biaya pewarna tambahan, produk opsional, dan poin loyalitas.
+- Mengurangi stok produk setelah reservasi berhasil disimpan.
+- Menyimpan tingkat membership (`regular`, `silver`, `gold`) dan status reservasi.
+- Menyediakan route untuk memperbarui status reservasi.
 
-1. Pasang dependency:
+## 5. Pemetaan Implementasi 14 Materi PBO
+
+| No. | Materi | Implementasi dan letak file |
+| --- | --- | --- |
+| 1 | Class & Object | Model `Reservation`, `Stylist`, `Treatment`, `HairProduct` di `app/Models/`; object domain di `app/Services/`. |
+| 2 | Property & Method | Atribut dan operasi booking pada `app/Services/ReservationBookingData.php`, `app/Services/SalonTreatment.php`, dan `app/Services/ReservationBookingService.php`. |
+| 3 | Constructor & Destructor | `ReservationBookingData::__construct()` dan `ReservationBookingData::__destruct()` di `app/Services/ReservationBookingData.php`. |
+| 4 | Encapsulation | Properti `protected` dan getter/setter tervalidasi pada `SalonTreatment`; properti `private` dan accessor pada `ReservationBookingData`. Keduanya berada di `app/Services/`. |
+| 5 | Inheritance | `HaircutService` dan `HaircoloringService` mewarisi `SalonTreatment` di `app/Services/HaircutService.php` dan `app/Services/HaircoloringService.php`. |
+| 6 | Polymorphism | `HaircoloringService` mengubah perilaku `calculateTotalPrice()`; `TreatmentPricingFactory` memilih implementasi di `app/Services/TreatmentPricingFactory.php`. |
+| 7 | Abstraction | `SalonTreatment` adalah abstract class dengan kontrak `category()` di `app/Services/SalonTreatment.php`. |
+| 8 | Interface | `StylistScheduleInterface` di `app/Contracts/StylistScheduleInterface.php`, diimplementasikan oleh `ReservationBookingService` di `app/Services/ReservationBookingService.php`. |
+| 9 | Static, Final, & Trait | Trait `EarnsLoyaltyPoints` di `app/Services/EarnsLoyaltyPoints.php`; class `final` `ReservationSchedule` dengan konstanta dan method static di `app/Services/ReservationSchedule.php`. |
+| 10 | Exception Handling | `BookingException` di `app/Exceptions/BookingException.php`; penanganan kegagalan booking pada `ReservationBookingService` dan `app/Http/Controllers/ReservationController.php`. |
+| 11 | Relasi Objek & Database | `Reservation` memiliki relasi Eloquent ke `Stylist`, `Treatment`, dan `HairProduct` di `app/Models/Reservation.php`; model terkait berada di `app/Models/`. |
+| 12 | MVC & Service Layer | Route di `routes/web.php`, controller di `app/Http/Controllers/ReservationController.php`, service di `app/Services/`, model di `app/Models/`, dan view di `resources/views/reservations/index.blade.php`. |
+| 13 | Pengujian Fitur Dasar | Pengujian reservasi di `tests/Feature/ReservationBookingTest.php` dan pengujian domain di `tests/Unit/SalonTreatmentTest.php`. |
+| 14 | Dokumentasi & Publikasi | Dokumentasi ini (`README.md`), screenshot `file.jpg`, dan tautan video demonstrasi pada bagian 8 setelah video tersedia. |
+
+## 6. Panduan Instalasi & Konfigurasi Database dari Awal
+
+### Persiapan
+
+Pasang PHP 8.0.2 atau lebih baru, Composer, dan XAMPP (Apache dan MySQL/MariaDB). Versi yang digunakan pada pengembangan ini tercantum di bagian 3.
+
+### Langkah instalasi
+
+1. Clone repository dan masuk ke folder proyek:
+
+   ```sh
+   git clone https://github.com/2025606601069-spec/reservasi-salon-laravel-19.git
+   cd reservasi-salon-laravel-19
+   ```
+
+2. Pasang dependency PHP:
 
    ```sh
    composer install
    ```
 
-2. Salin file konfigurasi dan buat application key. Pada Windows PowerShell:
+3. Buat file konfigurasi lokal dan application key. Pada Windows PowerShell:
 
    ```powershell
    Copy-Item .env.example .env
    php artisan key:generate
    ```
 
-   Pada `.env`, sesuaikan `APP_NAME`, `APP_URL`, serta `DB_DATABASE`, `DB_USERNAME`, dan `DB_PASSWORD` dengan database lokal.
+4. Jalankan MySQL pada XAMPP. Buat database baru bernama `reservasi_salon` melalui phpMyAdmin atau MySQL:
 
-3. Buat tabel dan isi katalog awal:
+   ```sql
+   CREATE DATABASE reservasi_salon
+     CHARACTER SET utf8mb4
+     COLLATE utf8mb4_unicode_ci;
+   ```
+
+5. Atur koneksi database di `.env` sesuai konfigurasi MySQL lokal:
+
+   ```dotenv
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=reservasi_salon
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+   Sesuaikan username dan password jika instalasi MySQL Anda tidak menggunakan konfigurasi bawaan XAMPP.
+
+6. Buat tabel dan isi data katalog:
 
    ```sh
    php artisan migrate --seed
    ```
 
-4. Jalankan server pengembangan:
+7. Jalankan aplikasi dan buka alamat lokal:
 
    ```sh
    php artisan serve
    ```
 
-5. Buka `http://127.0.0.1:8000`.
+   Buka `http://127.0.0.1:8000`.
 
-Untuk menjalankan pengujian, gunakan:
+8. Jalankan pengujian otomatis:
 
-```sh
-php artisan test
-```
+   ```sh
+   php artisan test
+   ```
 
-Suite pengujian mengatur SQLite in-memory di `phpunit.xml`; pengujian tidak memerlukan database lokal MySQL.
+   Suite pengujian menggunakan SQLite in-memory dan tidak memerlukan database MySQL.
 
-## Cakupan pengujian saat ini
+## 7. Screenshot Tampilan Aplikasi
 
-- Tes fitur memeriksa pilihan katalog pada halaman, penyimpanan tier member, pemilihan stylist pertama yang tersedia untuk pilihan `any`, pengurangan stok produk, serta penolakan slot yang sudah terisi.
-- Tes unit memeriksa kategori dan kalkulasi harga subclass treatment, validasi setter, abstraksi/interface, implementasi interface, serta slot jadwal static.
+Screenshot formulir reservasi:
 
-## Rencana 14 commit dan cakupan PBO
+![Tampilan formulir reservasi barbershop dan salon](file.jpg)
 
-Daftar ini adalah rencana commit bertahap dan ringkasan materi yang ditunjukkan oleh proyek, bukan klaim bahwa 14 commit tersebut sudah tercatat di GitHub. Gunakan satu perubahan yang koheren untuk setiap commit.
+## 8. Tautan Video YouTube Demonstrasi
 
-1. **Class & Object** — dokumentasikan entitas domain seperti `Reservation`, `SalonTreatment`, `HaircutService`, `HaircoloringService`, serta model di `app/Models/` dan service di `app/Services/`. Contoh: `feat(domain): add salon reservation classes`.
-2. **Property & Method** — lengkapi atribut dan method untuk data serta proses bisnis, jadwal, dan perhitungan. Contoh: `feat(domain): add reservation and treatment behavior`.
-3. **Constructor & Destructor** — bentuk object booking melalui constructor `ReservationBookingData` dan dokumentasikan destructor yang tersedia. Contoh: `feat(domain): initialize reservation booking data`.
-4. **Encapsulation** — batasi state treatment dan data booking dengan properti `protected`/`private` serta getter/setter yang relevan. Contoh: `feat(domain): encapsulate treatment and booking state`.
-5. **Inheritance** — gunakan `SalonTreatment` sebagai class induk untuk `HaircutService` dan `HaircoloringService`. Contoh: `feat(domain): add treatment inheritance`.
-6. **Polymorphism** — implementasikan perilaku kalkulasi harga yang sesuai pada masing-masing treatment dan pilih implementasinya melalui factory. Contoh: `feat(domain): implement polymorphic treatment pricing`.
-7. **Abstraction** — tetapkan kontrak kategori treatment dan perilaku bersama dalam `SalonTreatment`. Contoh: `feat(domain): define abstract salon treatment`.
-8. **Interface** — tetapkan kontrak jadwal stylist melalui `app/Contracts/StylistScheduleInterface.php` dan implementasikan pada service booking. Contoh: `feat(schedule): define stylist schedule contract`.
-9. **Static, Final, & Trait** — gunakan trait poin loyalitas serta helper jadwal static/final yang dipakai ulang. Contoh: `feat(domain): add loyalty trait and schedule helpers`.
-10. **Exception Handling** — tangani kegagalan proses booking menggunakan `BookingException` dan response yang sesuai di controller/service. Contoh: `feat(booking): handle booking domain exceptions`.
-11. **Relasi Objek & Database** — definisikan relasi Eloquent reservasi dengan stylist, treatment, dan produk. Contoh: `feat(models): define reservation relationships`.
-12. **MVC & Service Layer** — hubungkan route, `ReservationController`, service booking, model, dan view reservasi sesuai tanggung jawabnya. Contoh: `feat(web): organize reservation workflow with MVC`.
-13. **Pengujian Fitur Dasar** — uji halaman, penyimpanan reservasi, ketersediaan jadwal, stok, status, dan konsep domain melalui suite otomatis. Contoh: `test: cover reservation and domain behavior`.
-14. **Dokumentasi & Publikasi** — perbarui README, panduan instalasi/database, catatan commit, dan tautan video demonstrasi bila tersedia. Contoh: `docs: document setup and project demonstration`.
+Video demonstrasi belum tersedia. Tautan akan ditambahkan setelah video diunggah ke YouTube.
 
-Riwayat commit aktual dapat dilihat pada [repository GitHub](https://github.com/2025606601069-spec/reservasi-salon-laravel-19) setelah commit dipublikasikan.
+## Riwayat Commit
+
+Repository saat ini mencatat satu commit aktual: `ed62dcb` (`feat: add salon reservation app`). Commit tersebut mengunggah keseluruhan source code sekaligus, sehingga **belum memenuhi** ketentuan progres praktikum yang mewajibkan commit bertahap 1–14. Saya tidak membuat commit historis tambahan seolah-olah pekerjaan tersebut dilakukan bertahap; riwayat commit praktikum asli dapat ditambahkan jika tersedia.
