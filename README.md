@@ -140,4 +140,4 @@ Video demonstrasi belum tersedia. Tautan akan ditambahkan setelah video diunggah
 
 ## Riwayat Commit
 
-Repository saat ini mencatat satu commit aktual: `ed62dcb` (`feat: add salon reservation app`). Commit tersebut mengunggah keseluruhan source code sekaligus, sehingga **belum memenuhi** ketentuan progres praktikum yang mewajibkan commit bertahap 1–14. Saya tidak membuat commit historis tambahan seolah-olah pekerjaan tersebut dilakukan bertahap; riwayat commit praktikum asli dapat ditambahkan jika tersedia.
+Riwayat Git saat ini belum menunjukkan progres commit praktikum 1–14: keseluruhan source code awal diunggah sekaligus dalam commit `ed62dcb` (`feat: add salon reservation app`), lalu README diperbarui secara terpisah. Karena itu, ketentuan commit bertahap **belum terpenuhi**. Saya tidak membuat commit historis tambahan seolah-olah pekerjaan tersebut dilakukan bertahap; riwayat commit praktikum asli dapat ditambahkan jika tersedia.
