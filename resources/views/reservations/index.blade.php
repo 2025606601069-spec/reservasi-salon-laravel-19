@@ -266,7 +266,7 @@
                     <p class="eyebrow mb-1">Jadwal salon</p>
                     <h2 class="section-title" id="reservation-list-title">Daftar Reservasi</h2>
                 </div>
-                <span class="badge rounded-pill text-bg-light border">{{ $reservations->count() }} reservasi</span>
+                <span class="badge rounded-pill text-bg-light border">{{ $reservations->total() }} reservasi</span>
             </div>
             <form method="GET" action="{{ route('reservations.index') }}" class="row g-2 p-3 border-bottom">
                 <div class="col-12 col-md">
@@ -307,11 +307,9 @@
                 <div class="col-auto">
                     <button class="btn btn-rose px-4" type="submit">Cari</button>
                 </div>
-                @if (!empty($filters['search']))
-                    <div class="col-auto">
-                        <a class="btn btn-outline-secondary h-100 d-flex align-items-center" href="{{ route('reservations.index') }}">Hapus</a>
-                    </div>
-                @endif
+                <div class="col-auto">
+                    <a class="btn btn-outline-secondary h-100 d-flex align-items-center" href="{{ route('reservations.index') }}">Atur Ulang</a>
+                </div>
             </form>
             <div class="table-wrap">
                 <table class="table reservation-table mb-0">
@@ -349,6 +347,11 @@
                     </tbody>
                 </table>
             </div>
+            @if ($reservations->hasPages())
+                <div class="border-top p-3">
+                    {{ $reservations->links('pagination::bootstrap-5') }}
+                </div>
+            @endif
         </section>
     </main>
 </body>

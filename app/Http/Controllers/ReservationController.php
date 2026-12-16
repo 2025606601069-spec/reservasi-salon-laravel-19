@@ -58,7 +58,8 @@ class ReservationController extends Controller
                 $query->where('treatment_id', $treatmentId);
             })
             ->latest()
-            ->get();
+            ->paginate(10)
+            ->withQueryString();
         $timeSlots = \App\Services\ReservationSchedule::slots();
 
         return view('reservations.index', compact('stylists', 'filterStylists', 'treatments', 'products', 'reservations', 'timeSlots', 'filters'));

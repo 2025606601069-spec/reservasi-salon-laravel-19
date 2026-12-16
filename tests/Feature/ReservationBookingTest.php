@@ -267,4 +267,39 @@ class ReservationBookingTest extends TestCase
             ->assertSee('Selected Treatment Booking')
             ->assertDontSee('Other Treatment Booking');
     }
+
+    public function test_reservation_list_is_paginated_and_retains_filters(): void
+    {
+        $this->seed();
+        $stylist = Stylist::where('is_active', true)->firstOrFail();
+        $treatment = Treatment::firstOrFail();
+
+        for ($index = 1; $index <= 12; $index++) {
+            Reservation::create([
+                'customer_name' => 'Page Result ' . $index,
+                'customer_phone' => '08123456' . str_pad((string) $index, 4, '0', STR_PAD_LEFT),
+                'stylist_id' => $stylist->id,
+                'treatment_id' => $treatment->id,
+                'reservation_date' => now()->addDay()->toDateString(),
+                'time_slot' => '09:00',
+                'is_member' => false,
+                'membership_tier' => 'regular',
+                'loyalty_points' => 0,
+                'total_price' => 80000,
+                'status' => 'confirmed',
+            ]);
+        }
+
+        $response = $this->get(route('reservations.index', ['search' => 'Page Result']));
+        $response->assertOk()
+            ->assertSee('12 reservasi')
+            ->assertSee('pagination');
+
+        $reservations = $response->viewData('reservations');
+        $this->assertSame(10, $reservations->count());
+        $this->assertSame(12, $reservations->total());
+
+        parse_str(parse_url($reservations->url(2), PHP_URL_QUERY), $pageQuery);
+        $this->assertSame('Page Result', $pageQuery['search']);
+    }
 }
