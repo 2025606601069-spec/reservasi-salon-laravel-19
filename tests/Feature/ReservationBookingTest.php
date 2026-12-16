@@ -205,4 +205,35 @@ class ReservationBookingTest extends TestCase
         $this->get(route('reservations.index', ['status' => 'unknown']))
             ->assertSessionHasErrors('status');
     }
+
+    public function test_reservation_list_can_filter_by_stylist(): void
+    {
+        $this->seed();
+        $stylists = Stylist::where('is_active', true)->orderBy('id')->take(2)->get();
+        $treatment = Treatment::firstOrFail();
+
+        foreach ([
+            ['Selected Stylist Booking', '081234567895', $stylists[0], '09:00'],
+            ['Other Stylist Booking', '081234567896', $stylists[1], '10:00'],
+        ] as [$name, $phone, $stylist, $slot]) {
+            Reservation::create([
+                'customer_name' => $name,
+                'customer_phone' => $phone,
+                'stylist_id' => $stylist->id,
+                'treatment_id' => $treatment->id,
+                'reservation_date' => now()->addDay()->toDateString(),
+                'time_slot' => $slot,
+                'is_member' => false,
+                'membership_tier' => 'regular',
+                'loyalty_points' => 0,
+                'total_price' => 80000,
+                'status' => 'confirmed',
+            ]);
+        }
+
+        $this->get(route('reservations.index', ['stylist' => $stylists[0]->id]))
+            ->assertOk()
+            ->assertSee('Selected Stylist Booking')
+            ->assertDontSee('Other Stylist Booking');
+    }
 }

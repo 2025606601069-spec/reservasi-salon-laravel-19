@@ -286,6 +286,15 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="col-12 col-md-auto">
+                    <label class="visually-hidden" for="reservation-stylist-filter">Filter stylist</label>
+                    <select class="form-select" id="reservation-stylist-filter" name="stylist">
+                        <option value="">Semua stylist</option>
+                        @foreach ($filterStylists as $stylist)
+                            <option value="{{ $stylist->id }}" @selected((string) ($filters['stylist'] ?? '') === (string) $stylist->id)>{{ $stylist->role ?: $stylist->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="col-auto">
                     <button class="btn btn-rose px-4" type="submit">Cari</button>
                 </div>

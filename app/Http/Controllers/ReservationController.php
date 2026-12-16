@@ -31,8 +31,10 @@ class ReservationController extends Controller
             'search' => 'nullable|string|max:120',
             'date' => 'nullable|date_format:Y-m-d',
             'status' => ['nullable', Rule::in(Reservation::STATUSES)],
+            'stylist' => 'nullable|integer|exists:stylists,id',
         ]);
         $stylists = Stylist::where('is_active', true)->orderBy('id')->get();
+        $filterStylists = Stylist::orderBy('id')->get();
         $treatments = Treatment::orderBy('id')->get();
         $products = HairProduct::where('stock', '>', 0)->orderBy('id')->get();
         $reservations = Reservation::with(['stylist', 'treatment', 'hairProduct'])
@@ -48,11 +50,14 @@ class ReservationController extends Controller
             ->when($filters['status'] ?? null, function (Builder $query, string $status) {
                 $query->where('status', $status);
             })
+            ->when($filters['stylist'] ?? null, function (Builder $query, int $stylistId) {
+                $query->where('stylist_id', $stylistId);
+            })
             ->latest()
             ->get();
         $timeSlots = \App\Services\ReservationSchedule::slots();
 
-        return view('reservations.index', compact('stylists', 'treatments', 'products', 'reservations', 'timeSlots', 'filters'));
+        return view('reservations.index', compact('stylists', 'filterStylists', 'treatments', 'products', 'reservations', 'timeSlots', 'filters'));
     }
 
     public function store(Request $request)
