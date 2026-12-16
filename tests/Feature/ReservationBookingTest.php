@@ -171,4 +171,38 @@ class ReservationBookingTest extends TestCase
             ->assertSee('Selected Date Booking')
             ->assertDontSee('Other Date Booking');
     }
+
+    public function test_reservation_list_can_filter_by_status(): void
+    {
+        $this->seed();
+        $stylist = Stylist::where('is_active', true)->firstOrFail();
+        $treatment = Treatment::firstOrFail();
+
+        foreach ([
+            ['Confirmed Booking', '081234567893', 'confirmed', '09:00'],
+            ['Cancelled Booking', '081234567894', 'cancelled', '10:00'],
+        ] as [$name, $phone, $status, $slot]) {
+            Reservation::create([
+                'customer_name' => $name,
+                'customer_phone' => $phone,
+                'stylist_id' => $stylist->id,
+                'treatment_id' => $treatment->id,
+                'reservation_date' => now()->addDay()->toDateString(),
+                'time_slot' => $slot,
+                'is_member' => false,
+                'membership_tier' => 'regular',
+                'loyalty_points' => 0,
+                'total_price' => 80000,
+                'status' => $status,
+            ]);
+        }
+
+        $this->get(route('reservations.index', ['status' => 'cancelled']))
+            ->assertOk()
+            ->assertSee('Cancelled Booking')
+            ->assertDontSee('Confirmed Booking');
+
+        $this->get(route('reservations.index', ['status' => 'unknown']))
+            ->assertSessionHasErrors('status');
+    }
 }

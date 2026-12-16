@@ -30,6 +30,7 @@ class ReservationController extends Controller
         $filters = $request->validate([
             'search' => 'nullable|string|max:120',
             'date' => 'nullable|date_format:Y-m-d',
+            'status' => ['nullable', Rule::in(Reservation::STATUSES)],
         ]);
         $stylists = Stylist::where('is_active', true)->orderBy('id')->get();
         $treatments = Treatment::orderBy('id')->get();
@@ -43,6 +44,9 @@ class ReservationController extends Controller
             })
             ->when($filters['date'] ?? null, function (Builder $query, string $date) {
                 $query->whereDate('reservation_date', $date);
+            })
+            ->when($filters['status'] ?? null, function (Builder $query, string $status) {
+                $query->where('status', $status);
             })
             ->latest()
             ->get();
@@ -86,7 +90,7 @@ class ReservationController extends Controller
 
     public function updateStatus(Request $request, Reservation $reservation)
     {
-        $request->validate(['status' => 'required|in:pending,confirmed,completed,cancelled']);
+        $request->validate(['status' => ['required', Rule::in(Reservation::STATUSES)]]);
         $reservation->update(['status' => $request->status]);
         return back()->with('success', 'Status reservasi diperbarui.');
     }

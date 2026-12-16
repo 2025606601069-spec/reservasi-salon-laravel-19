@@ -277,6 +277,15 @@
                     <label class="visually-hidden" for="reservation-date-filter">Filter tanggal reservasi</label>
                     <input class="form-control" id="reservation-date-filter" type="date" name="date" value="{{ $filters['date'] ?? '' }}">
                 </div>
+                <div class="col-12 col-md-auto">
+                    <label class="visually-hidden" for="reservation-status-filter">Filter status</label>
+                    <select class="form-select" id="reservation-status-filter" name="status">
+                        <option value="">Semua status</option>
+                        @foreach (\App\Models\Reservation::STATUSES as $status)
+                            <option value="{{ $status }}" @selected(($filters['status'] ?? '') === $status)>{{ ucfirst($status) }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="col-auto">
                     <button class="btn btn-rose px-4" type="submit">Cari</button>
                 </div>

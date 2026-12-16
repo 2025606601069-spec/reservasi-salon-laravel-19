@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Reservation extends Model
 {
+    public const STATUSES = ['pending', 'confirmed', 'completed', 'cancelled'];
+
     protected $fillable = [
         'customer_name',
         'customer_phone',
