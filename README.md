@@ -136,7 +136,7 @@ Screenshot formulir reservasi:
 
 ## 8. Tautan Video YouTube Demonstrasi
 
-Video demonstrasi belum tersedia. Tautan akan ditambahkan setelah video diunggah ke YouTube.
+[Tonton demonstrasi aplikasi di YouTube](https://youtu.be/QWj372vsRWA?si=J0xwF9CVCQ1wYTE1).
 
 ## Riwayat Commit
 
