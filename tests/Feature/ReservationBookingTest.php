@@ -108,4 +108,35 @@ class ReservationBookingTest extends TestCase
             'customer_phone' => '081111000001',
         ]);
     }
+
+    public function test_reservation_list_can_search_customer_name_or_phone(): void
+    {
+        $this->seed();
+        $stylist = Stylist::where('is_active', true)->firstOrFail();
+        $treatment = Treatment::firstOrFail();
+
+        foreach ([
+            ['Nadia Searchable', '081234567890', '09:00'],
+            ['Rani Other', '089876543210', '10:00'],
+        ] as [$name, $phone, $slot]) {
+            Reservation::create([
+                'customer_name' => $name,
+                'customer_phone' => $phone,
+                'stylist_id' => $stylist->id,
+                'treatment_id' => $treatment->id,
+                'reservation_date' => now()->addDay()->toDateString(),
+                'time_slot' => $slot,
+                'is_member' => false,
+                'membership_tier' => 'regular',
+                'loyalty_points' => 0,
+                'total_price' => 80000,
+                'status' => 'confirmed',
+            ]);
+        }
+
+        $this->get(route('reservations.index', ['search' => '081234567890']))
+            ->assertOk()
+            ->assertSee('Nadia Searchable')
+            ->assertDontSee('Rani Other');
+    }
 }

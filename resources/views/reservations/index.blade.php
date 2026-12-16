@@ -268,6 +268,20 @@
                 </div>
                 <span class="badge rounded-pill text-bg-light border">{{ $reservations->count() }} reservasi</span>
             </div>
+            <form method="GET" action="{{ route('reservations.index') }}" class="row g-2 p-3 border-bottom">
+                <div class="col">
+                    <label class="visually-hidden" for="reservation-search">Cari nama atau telepon pelanggan</label>
+                    <input class="form-control" id="reservation-search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama atau telepon pelanggan">
+                </div>
+                <div class="col-auto">
+                    <button class="btn btn-rose px-4" type="submit">Cari</button>
+                </div>
+                @if (!empty($filters['search']))
+                    <div class="col-auto">
+                        <a class="btn btn-outline-secondary h-100 d-flex align-items-center" href="{{ route('reservations.index') }}">Hapus</a>
+                    </div>
+                @endif
+            </form>
             <div class="table-wrap">
                 <table class="table reservation-table mb-0">
                     <thead>

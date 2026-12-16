@@ -9,6 +9,7 @@ use App\Models\Treatment;
 use App\Contracts\StylistScheduleInterface;
 use App\Exceptions\BookingException;
 use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\Rule;
 
 class ReservationController extends Controller
@@ -24,15 +25,26 @@ class ReservationController extends Controller
         return $this->bookingService->isSlotAvailable($stylistId, $date, $timeSlot);
     }
 
-    public function index()
+    public function index(Request $request)
     {
+        $filters = $request->validate([
+            'search' => 'nullable|string|max:120',
+        ]);
         $stylists = Stylist::where('is_active', true)->orderBy('id')->get();
         $treatments = Treatment::orderBy('id')->get();
         $products = HairProduct::where('stock', '>', 0)->orderBy('id')->get();
-        $reservations = Reservation::with(['stylist', 'treatment', 'hairProduct'])->latest()->get();
+        $reservations = Reservation::with(['stylist', 'treatment', 'hairProduct'])
+            ->when($filters['search'] ?? null, function (Builder $query, string $search) {
+                $query->where(function (Builder $query) use ($search) {
+                    $query->where('customer_name', 'like', '%' . $search . '%')
+                        ->orWhere('customer_phone', 'like', '%' . $search . '%');
+                });
+            })
+            ->latest()
+            ->get();
         $timeSlots = \App\Services\ReservationSchedule::slots();
 
-        return view('reservations.index', compact('stylists', 'treatments', 'products', 'reservations', 'timeSlots'));
+        return view('reservations.index', compact('stylists', 'treatments', 'products', 'reservations', 'timeSlots', 'filters'));
     }
 
     public function store(Request $request)
