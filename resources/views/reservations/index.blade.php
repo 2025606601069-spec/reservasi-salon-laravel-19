@@ -248,7 +248,7 @@
                         <select class="form-select" id="treatment_id" name="treatment_id" required>
                             <option value="">Pilih layanan perawatan</option>
                             @foreach ($treatments as $treatment)
-                                <option value="{{ $treatment->id }}" @selected(old('treatment_id') == $treatment->id)>{{ $treatment->name }}</option>
+                                <option value="{{ $treatment->id }}" @selected(old('treatment_id') == $treatment->id)>{{ $treatment->name }} — Rp {{ number_format((int) $treatment->price, 0, ',', '.') }} ({{ $treatment->duration_minutes }} menit)@if ($treatment->extra_fee > 0) + biaya pewarna Rp {{ number_format((int) $treatment->extra_fee, 0, ',', '.') }}@endif</option>
                             @endforeach
                         </select>
                     </div>
@@ -257,7 +257,7 @@
                         <select class="form-select" id="hair_product_id" name="hair_product_id">
                             <option value="">Tanpa produk</option>
                             @foreach ($products as $product)
-                                <option value="{{ $product->id }}" @selected(old('hair_product_id') == $product->id)>{{ $product->name }}</option>
+                                <option value="{{ $product->id }}" @selected(old('hair_product_id') == $product->id)>{{ $product->name }} — Rp {{ number_format((int) $product->price, 0, ',', '.') }}</option>
                             @endforeach
                         </select>
                     </div>

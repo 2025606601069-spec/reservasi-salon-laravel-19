@@ -25,6 +25,9 @@ class ReservationBookingTest extends TestCase
             ->assertSee('Potong Rambut Wanita')
             ->assertSee('Bleaching / Fashion Color')
             ->assertSee('Shampoo Anti-Ketombe')
+            ->assertSee('80.000')
+            ->assertSee('45 menit')
+            ->assertSee('65.000')
             ->assertSee('Member Gold / VIP')
             ->assertSee('19:00');
     }
