@@ -341,4 +341,33 @@ class ReservationBookingTest extends TestCase
         $this->assertSame(1, $summary['today']);
         $this->assertSame(1, $summary['confirmed']);
     }
+
+    public function test_booking_rejects_invalid_phone_and_accepts_formatted_international_number(): void
+    {
+        $this->seed();
+        $treatment = Treatment::firstOrFail();
+        $booking = [
+            'customer_name' => 'Phone Validation',
+            'customer_phone' => '1234abcd',
+            'stylist_id' => 'any',
+            'treatment_id' => $treatment->id,
+            'reservation_date' => now()->addDay()->toDateString(),
+            'time_slot' => '09:00',
+            'membership_tier' => 'regular',
+        ];
+
+        $this->from(route('reservations.index'))
+            ->post(route('reservations.store'), $booking)
+            ->assertRedirect(route('reservations.index'))
+            ->assertSessionHasErrors('customer_phone');
+
+        $booking['customer_phone'] = '+62 (812) 3456-7890';
+        $this->post(route('reservations.store'), $booking)
+            ->assertRedirect(route('reservations.index'))
+            ->assertSessionHas('success');
+
+        $this->assertDatabaseHas('reservations', [
+            'customer_phone' => '+62 (812) 3456-7890',
+        ]);
+    }
 }

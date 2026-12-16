@@ -81,7 +81,17 @@ class ReservationController extends Controller
 
         $validated = $request->validate([
             'customer_name' => 'required|string|max:120',
-            'customer_phone' => 'required|string|max:25',
+            'customer_phone' => [
+                'required',
+                'string',
+                'max:25',
+                function (string $attribute, string $value, \Closure $fail) {
+                    $digits = preg_replace('/\D/', '', $value);
+                    if (!preg_match('/^\+?[0-9][0-9\s().-]*$/', $value) || strlen($digits) < 8 || strlen($digits) > 15) {
+                        $fail('Nomor telepon harus berisi 8 sampai 15 digit dan hanya menggunakan format nomor yang valid.');
+                    }
+                },
+            ],
             'stylist_id' => ['required', Rule::in(array_merge($activeStylistIds, ['any']))],
             'treatment_id' => 'required|exists:treatments,id',
             'hair_product_id' => 'nullable|exists:hair_products,id',

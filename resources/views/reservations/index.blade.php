@@ -231,7 +231,8 @@
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="customer_phone">Telepon</label>
-                        <input class="form-control" id="customer_phone" name="customer_phone" value="{{ old('customer_phone') }}" type="tel" autocomplete="tel" required>
+                        <input class="form-control" id="customer_phone" name="customer_phone" value="{{ old('customer_phone') }}" type="tel" inputmode="tel" autocomplete="tel" maxlength="25" pattern="\+?[0-9][0-9\s().-]*" aria-describedby="customer-phone-help" required>
+                        <div class="form-text" id="customer-phone-help">Masukkan 8–15 digit; tanda +, spasi, tanda kurung, dan tanda hubung diperbolehkan.</div>
                     </div>
                     <div class="col-12 col-md-6">
                         <label class="form-label" for="stylist_id">Stylist / Kapster</label>
