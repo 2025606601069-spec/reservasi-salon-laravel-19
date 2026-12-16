@@ -248,7 +248,7 @@
                         <select class="form-select" id="treatment_id" name="treatment_id" required>
                             <option value="">Pilih layanan perawatan</option>
                             @foreach ($treatments as $treatment)
-                                <option value="{{ $treatment->id }}" @selected(old('treatment_id') == $treatment->id)>{{ $treatment->name }} — Rp {{ number_format((int) $treatment->price, 0, ',', '.') }} ({{ $treatment->duration_minutes }} menit)@if ($treatment->extra_fee > 0) + biaya pewarna Rp {{ number_format((int) $treatment->extra_fee, 0, ',', '.') }}@endif</option>
+                                <option value="{{ $treatment->id }}" data-price="{{ $treatment->price }}" data-extra-fee="{{ $treatment->extra_fee }}" data-service-type="{{ $treatment->service_type }}" @selected(old('treatment_id') == $treatment->id)>{{ $treatment->name }} — Rp {{ number_format((int) $treatment->price, 0, ',', '.') }} ({{ $treatment->duration_minutes }} menit)@if ($treatment->extra_fee > 0) + biaya pewarna Rp {{ number_format((int) $treatment->extra_fee, 0, ',', '.') }}@endif</option>
                             @endforeach
                         </select>
                     </div>
@@ -257,7 +257,7 @@
                         <select class="form-select" id="hair_product_id" name="hair_product_id">
                             <option value="">Tanpa produk</option>
                             @foreach ($products as $product)
-                                <option value="{{ $product->id }}" @selected(old('hair_product_id') == $product->id)>{{ $product->name }} — Rp {{ number_format((int) $product->price, 0, ',', '.') }}</option>
+                                <option value="{{ $product->id }}" data-price="{{ $product->price }}" @selected(old('hair_product_id') == $product->id)>{{ $product->name }} — Rp {{ number_format((int) $product->price, 0, ',', '.') }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -282,6 +282,12 @@
                             <option value="gold" @selected(old('membership_tier') === 'gold')>Member Gold / VIP</option>
                         </select>
                         <input type="hidden" name="is_member" value="0">
+                    </div>
+                    <div class="col-12">
+                        <div class="member-option justify-content-between" aria-live="polite">
+                            <span>Estimasi total biaya</span>
+                            <strong id="booking-estimate">Pilih layanan perawatan</strong>
+                        </div>
                     </div>
                     <div class="col-12 pt-1">
                         <button class="btn btn-rose w-100" type="submit">Simpan Reservasi</button>
@@ -384,5 +390,39 @@
             @endif
         </section>
     </main>
+    <script>
+        const treatmentSelect = document.getElementById('treatment_id');
+        const productSelect = document.getElementById('hair_product_id');
+        const membershipSelect = document.getElementById('membership_tier');
+        const estimate = document.getElementById('booking-estimate');
+        const rupiah = new Intl.NumberFormat('id-ID', {
+            style: 'currency',
+            currency: 'IDR',
+            maximumFractionDigits: 0,
+        });
+
+        function updateBookingEstimate() {
+            const treatment = treatmentSelect.selectedOptions[0];
+            if (!treatment.value) {
+                estimate.textContent = 'Pilih layanan perawatan';
+                return;
+            }
+
+            let total = Number(treatment.dataset.price);
+            if (treatment.dataset.serviceType === 'coloring') {
+                total += Number(treatment.dataset.extraFee);
+            }
+            if (membershipSelect.value !== 'regular') {
+                total = Math.round(total * 0.9);
+            }
+            total += Number(productSelect.selectedOptions[0].dataset.price || 0);
+            estimate.textContent = rupiah.format(total);
+        }
+
+        treatmentSelect.addEventListener('change', updateBookingEstimate);
+        productSelect.addEventListener('change', updateBookingEstimate);
+        membershipSelect.addEventListener('change', updateBookingEstimate);
+        updateBookingEstimate();
+    </script>
 </body>
 </html>

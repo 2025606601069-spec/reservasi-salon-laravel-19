@@ -28,6 +28,9 @@ class ReservationBookingTest extends TestCase
             ->assertSee('80.000')
             ->assertSee('45 menit')
             ->assertSee('65.000')
+            ->assertSee('data-price="80000"', false)
+            ->assertSee('data-extra-fee="35000"', false)
+            ->assertSee('id="booking-estimate"', false)
             ->assertSee('Member Gold / VIP')
             ->assertSee('19:00');
     }
