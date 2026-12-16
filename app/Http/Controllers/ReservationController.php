@@ -32,6 +32,7 @@ class ReservationController extends Controller
             'date' => 'nullable|date_format:Y-m-d',
             'status' => ['nullable', Rule::in(Reservation::STATUSES)],
             'stylist' => 'nullable|integer|exists:stylists,id',
+            'treatment' => 'nullable|integer|exists:treatments,id',
         ]);
         $stylists = Stylist::where('is_active', true)->orderBy('id')->get();
         $filterStylists = Stylist::orderBy('id')->get();
@@ -52,6 +53,9 @@ class ReservationController extends Controller
             })
             ->when($filters['stylist'] ?? null, function (Builder $query, int $stylistId) {
                 $query->where('stylist_id', $stylistId);
+            })
+            ->when($filters['treatment'] ?? null, function (Builder $query, int $treatmentId) {
+                $query->where('treatment_id', $treatmentId);
             })
             ->latest()
             ->get();

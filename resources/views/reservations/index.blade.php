@@ -295,6 +295,15 @@
                         @endforeach
                     </select>
                 </div>
+                <div class="col-12 col-md-auto">
+                    <label class="visually-hidden" for="reservation-treatment-filter">Filter treatment</label>
+                    <select class="form-select" id="reservation-treatment-filter" name="treatment">
+                        <option value="">Semua treatment</option>
+                        @foreach ($treatments as $treatment)
+                            <option value="{{ $treatment->id }}" @selected((string) ($filters['treatment'] ?? '') === (string) $treatment->id)>{{ $treatment->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="col-auto">
                     <button class="btn btn-rose px-4" type="submit">Cari</button>
                 </div>
