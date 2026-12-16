@@ -269,9 +269,13 @@
                 <span class="badge rounded-pill text-bg-light border">{{ $reservations->count() }} reservasi</span>
             </div>
             <form method="GET" action="{{ route('reservations.index') }}" class="row g-2 p-3 border-bottom">
-                <div class="col">
+                <div class="col-12 col-md">
                     <label class="visually-hidden" for="reservation-search">Cari nama atau telepon pelanggan</label>
                     <input class="form-control" id="reservation-search" name="search" value="{{ $filters['search'] ?? '' }}" placeholder="Cari nama atau telepon pelanggan">
+                </div>
+                <div class="col-12 col-md-auto">
+                    <label class="visually-hidden" for="reservation-date-filter">Filter tanggal reservasi</label>
+                    <input class="form-control" id="reservation-date-filter" type="date" name="date" value="{{ $filters['date'] ?? '' }}">
                 </div>
                 <div class="col-auto">
                     <button class="btn btn-rose px-4" type="submit">Cari</button>

@@ -139,4 +139,36 @@ class ReservationBookingTest extends TestCase
             ->assertSee('Nadia Searchable')
             ->assertDontSee('Rani Other');
     }
+
+    public function test_reservation_list_can_filter_by_exact_date(): void
+    {
+        $this->seed();
+        $stylist = Stylist::where('is_active', true)->firstOrFail();
+        $treatment = Treatment::firstOrFail();
+        $selectedDate = now()->addDay()->toDateString();
+
+        foreach ([
+            ['Selected Date Booking', '081234567891', $selectedDate, '09:00'],
+            ['Other Date Booking', '081234567892', now()->addDays(2)->toDateString(), '10:00'],
+        ] as [$name, $phone, $date, $slot]) {
+            Reservation::create([
+                'customer_name' => $name,
+                'customer_phone' => $phone,
+                'stylist_id' => $stylist->id,
+                'treatment_id' => $treatment->id,
+                'reservation_date' => $date,
+                'time_slot' => $slot,
+                'is_member' => false,
+                'membership_tier' => 'regular',
+                'loyalty_points' => 0,
+                'total_price' => 80000,
+                'status' => 'confirmed',
+            ]);
+        }
+
+        $this->get(route('reservations.index', ['date' => $selectedDate]))
+            ->assertOk()
+            ->assertSee('Selected Date Booking')
+            ->assertDontSee('Other Date Booking');
+    }
 }

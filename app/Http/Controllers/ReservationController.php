@@ -29,6 +29,7 @@ class ReservationController extends Controller
     {
         $filters = $request->validate([
             'search' => 'nullable|string|max:120',
+            'date' => 'nullable|date_format:Y-m-d',
         ]);
         $stylists = Stylist::where('is_active', true)->orderBy('id')->get();
         $treatments = Treatment::orderBy('id')->get();
@@ -39,6 +40,9 @@ class ReservationController extends Controller
                     $query->where('customer_name', 'like', '%' . $search . '%')
                         ->orWhere('customer_phone', 'like', '%' . $search . '%');
                 });
+            })
+            ->when($filters['date'] ?? null, function (Builder $query, string $date) {
+                $query->whereDate('reservation_date', $date);
             })
             ->latest()
             ->get();
