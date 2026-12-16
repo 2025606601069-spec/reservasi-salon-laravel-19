@@ -38,6 +38,11 @@ class ReservationController extends Controller
         $filterStylists = Stylist::orderBy('id')->get();
         $treatments = Treatment::orderBy('id')->get();
         $products = HairProduct::where('stock', '>', 0)->orderBy('id')->get();
+        $reservationSummary = [
+            'total' => Reservation::count(),
+            'today' => Reservation::whereDate('reservation_date', now()->toDateString())->count(),
+            'confirmed' => Reservation::where('status', 'confirmed')->count(),
+        ];
         $reservations = Reservation::with(['stylist', 'treatment', 'hairProduct'])
             ->when($filters['search'] ?? null, function (Builder $query, string $search) {
                 $query->where(function (Builder $query) use ($search) {
@@ -62,7 +67,7 @@ class ReservationController extends Controller
             ->withQueryString();
         $timeSlots = \App\Services\ReservationSchedule::slots();
 
-        return view('reservations.index', compact('stylists', 'filterStylists', 'treatments', 'products', 'reservations', 'timeSlots', 'filters'));
+        return view('reservations.index', compact('stylists', 'filterStylists', 'treatments', 'products', 'reservations', 'timeSlots', 'filters', 'reservationSummary'));
     }
 
     public function store(Request $request)

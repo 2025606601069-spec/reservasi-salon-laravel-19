@@ -302,4 +302,37 @@ class ReservationBookingTest extends TestCase
         parse_str(parse_url($reservations->url(2), PHP_URL_QUERY), $pageQuery);
         $this->assertSame('Page Result', $pageQuery['search']);
     }
+
+    public function test_reservation_summary_reports_total_today_and_confirmed_counts(): void
+    {
+        $this->seed();
+        $stylist = Stylist::where('is_active', true)->firstOrFail();
+        $treatment = Treatment::firstOrFail();
+
+        foreach ([
+            ['Today Confirmed', '081234567899', now()->toDateString(), '09:00', 'confirmed'],
+            ['Future Cancelled', '081234567800', now()->addDay()->toDateString(), '10:00', 'cancelled'],
+        ] as [$name, $phone, $date, $slot, $status]) {
+            Reservation::create([
+                'customer_name' => $name,
+                'customer_phone' => $phone,
+                'stylist_id' => $stylist->id,
+                'treatment_id' => $treatment->id,
+                'reservation_date' => $date,
+                'time_slot' => $slot,
+                'is_member' => false,
+                'membership_tier' => 'regular',
+                'loyalty_points' => 0,
+                'total_price' => 80000,
+                'status' => $status,
+            ]);
+        }
+
+        $response = $this->get(route('reservations.index'));
+        $summary = $response->viewData('reservationSummary');
+
+        $this->assertSame(2, $summary['total']);
+        $this->assertSame(1, $summary['today']);
+        $this->assertSame(1, $summary['confirmed']);
+    }
 }

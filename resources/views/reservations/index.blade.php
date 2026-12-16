@@ -153,6 +153,15 @@
         .status-cancelled { background: #f9eded; color: #984e55; }
         .status-default { background: #f7f1f3; color: #76656b; }
         .empty-state { padding: 2rem 1rem !important; color: var(--muted) !important; text-align: center; }
+        .summary-card {
+            height: 100%;
+            padding: 1.15rem 1.25rem;
+            border: 1px solid var(--line);
+            border-radius: 16px;
+            background: #fff;
+        }
+        .summary-label { color: var(--muted); font-size: .82rem; }
+        .summary-value { color: var(--ink); font-family: Georgia, serif; font-size: 1.8rem; }
 
         @media (max-width: 575.98px) {
             .panel { border-radius: 16px; }
@@ -185,6 +194,27 @@
                 </ul>
             </div>
         @endif
+
+        <section class="row g-3 mb-4" aria-label="Ringkasan reservasi">
+            <div class="col-12 col-sm-4">
+                <div class="summary-card">
+                    <div class="summary-label">Total reservasi</div>
+                    <div class="summary-value">{{ $reservationSummary['total'] }}</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-4">
+                <div class="summary-card">
+                    <div class="summary-label">Reservasi hari ini</div>
+                    <div class="summary-value">{{ $reservationSummary['today'] }}</div>
+                </div>
+            </div>
+            <div class="col-12 col-sm-4">
+                <div class="summary-card">
+                    <div class="summary-label">Terkonfirmasi</div>
+                    <div class="summary-value">{{ $reservationSummary['confirmed'] }}</div>
+                </div>
+            </div>
+        </section>
 
         <section class="panel mb-4 mb-lg-5" aria-labelledby="booking-title">
             <div class="panel-heading">
