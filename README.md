@@ -55,7 +55,7 @@ Aplikasi ini memudahkan pencatatan reservasi salon secara daring, termasuk penge
 | 11 | Relasi Objek & Database | `Reservation` memiliki relasi Eloquent ke `Stylist`, `Treatment`, dan `HairProduct` di `app/Models/Reservation.php`; model terkait berada di `app/Models/`. |
 | 12 | MVC & Service Layer | Route di `routes/web.php`, controller di `app/Http/Controllers/ReservationController.php`, service di `app/Services/`, model di `app/Models/`, dan view di `resources/views/reservations/index.blade.php`. |
 | 13 | Pengujian Fitur Dasar | Pengujian reservasi di `tests/Feature/ReservationBookingTest.php` dan pengujian domain di `tests/Unit/SalonTreatmentTest.php`. |
-| 14 | Dokumentasi & Publikasi | Dokumentasi ini (`README.md`), screenshot `file.jpg`, dan tautan video demonstrasi pada bagian 8 setelah video tersedia. |
+| 14 | Dokumentasi & Publikasi | Dokumentasi ini (`README.md`), screenshot `file.jpg`, dan tautan video demonstrasi YouTube pada bagian 8. |
 
 ## 6. Panduan Instalasi & Konfigurasi Database dari Awal
 
